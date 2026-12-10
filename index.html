@@ -448,7 +448,8 @@ $('#imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target
     S={tarjetas:d.tarjetas||[],servicios:d.servicios||[],pagos:d.pagos||{},gastos:d.gastos||[]};persist();render();toast('Respaldo restaurado: '+n+' registros')}catch(err){toast('Ese archivo no es un respaldo válido')}});
 load();render();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator){let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!rl&&navigator.serviceWorker.controller){rl=true;location.reload()}})}
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
 }
 </script>
 </body></html>
