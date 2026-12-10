@@ -1,6 +1,6 @@
 // Guarda la app en el teléfono para que abra sin internet.
 // Si cambias algún archivo, sube el número de versión para que el iPhone tome la nueva.
-const CACHE = 'misfinanzas-v1';
+const CACHE = 'misfinanzas-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
