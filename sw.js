@@ -1,6 +1,6 @@
 // Guarda la app en el teléfono para que abra sin internet.
 // Con internet siempre busca la versión más nueva; sin internet usa la copia guardada.
-const CACHE = 'misfinanzas-v6';
+const CACHE = 'misfinanzas-v8';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)
