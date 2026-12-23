@@ -229,6 +229,7 @@ select.in,.f select{background-image:linear-gradient(45deg,transparent 50%,var(-
   <p class="tip" style="margin-top:0">Todo se guarda solo en este teléfono y funciona sin internet. Exporta un respaldo de vez en cuando y guárdalo en iCloud Drive: incluye tus comprobantes.</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="add" data-act="export">Exportar respaldo</button><label class="ghost">Restaurar o importar<input type="file" id="imp" accept="application/json,.json" hidden></label></div>
   <p class="lab" id="bk" style="margin-top:10px"></p>
+  <button class="ghost" id="undoR" data-act="undo-restore" hidden style="margin-top:6px">Deshacer última restauración</button>
 </div></section>
 
 <style>
@@ -557,7 +558,8 @@ $('#qa').addEventListener('submit',async e=>{e.preventDefault();
   $('#g_con').value='';$('#g_mon').value='';$('#g_fec').value=ymd(T);clearAtt();updConv();toast('Gasto agregado')});
 
 /* ---------- respaldo ---------- */
-function bkText(){const el=$('#bk');if(!BK){el.textContent='Aún no has exportado ningún respaldo.';el.style.color='var(--pink)';return}const n=diff(pd(BK),T);el.textContent='Último respaldo: '+(n===0?'hoy':n===1?'ayer':'hace '+n+' días');el.style.color=n>7?'var(--pink)':''}
+function bkText(){try{$('#undoR').hidden=!localStorage.getItem(KEY+'.antes')}catch(e){}
+const el=$('#bk');if(!BK){el.textContent='Aún no has exportado ningún respaldo.';el.style.color='var(--pink)';return}const n=diff(pd(BK),T);el.textContent='Último respaldo: '+(n===0?'hoy':n===1?'ayer':'hace '+n+' días');el.style.color=n>7?'var(--pink)':''}
 const toDataURL=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});
 async function exportar(){
   toast('Preparando respaldo…');const adj={};
@@ -568,12 +570,19 @@ async function exportar(){
     BK=ymd(T);persist();bkText();toast('Respaldo listo')}catch(e){if(e&&e.name!=='AbortError')toast('No se pudo exportar')}
 }
 $('#imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const d=JSON.parse(await f.text());if(d.app!=='misfinanzas')throw 0;
-    if(d.tipo==='agregar'){mergeImport(d);return}
+  let d;try{d=JSON.parse(await f.text())}catch(err){return toast('Ese archivo no es válido')}
+  if(d.app==='misfinanzas-import'||d.tipo==='agregar'){mergeImport(d);return}
+  if(d.app!=='misfinanzas')return toast('Ese archivo no es un respaldo válido');
+  openSheet({title:'¿Restaurar este respaldo?',sub:'Esto reemplaza TODO lo que tienes ahora en la app por lo que trae el archivo ('+((d.fecha||'').slice(0,10)||'sin fecha')+'). Guardaré una copia de lo actual por si quieres deshacerlo.',ok:'Sí, restaurar',body:'',focus:false,
+    async onSubmit(){await doRestore(d)}})});
+async function doRestore(d){
+  try{localStorage.setItem(KEY+'.antes',localStorage.getItem(KEY)||'{}')}catch(e){}
+  try{
     for(const [k,v] of Object.entries(d.adjuntos||{})){const blob=await (await fetch(v.data)).blob();await adjPut(k,{blob,type:v.type,name:v.name})}
-    S={tarjetas:d.tarjetas||[],servicios:d.servicios||[],pagos:d.pagos||{},gastos:d.gastos||[],ingresos:d.ingresos||[],saldo:d.saldo||null,tc:d.tc||'',seeds:d.seeds||{}};persist();render();toast('Respaldo restaurado')}catch(err){toast('Ese archivo no es un respaldo válido')}});
+    S={tarjetas:d.tarjetas||[],servicios:d.servicios||[],pagos:d.pagos||{},gastos:d.gastos||[],ingresos:d.ingresos||[],saldo:d.saldo||null,tc:d.tc||'',seeds:d.seeds||{}};persist();render();toast('Respaldo restaurado')}catch(err){toast('No se pudo restaurar')}}
+function undoRestore(){const prev=localStorage.getItem(KEY+'.antes');if(!prev)return;localStorage.setItem(KEY,prev);localStorage.removeItem(KEY+'.antes');load();render();toast('Listo: volviste a tus datos anteriores')}
 
-function mergeImport(d){let n=0;
+function mergeImport(d){let n=0;try{localStorage.setItem(KEY+'.antes',localStorage.getItem(KEY)||'{}')}catch(e){}
   for(const inc of d.servicios||[]){const re=inc.reemplaza?new RegExp(inc.reemplaza,'i'):null;
     let s=re&&S.servicios.find(x=>re.test(x.nombre||'')&&x.cat===inc.cat);
     const {reemplaza,pagadosHasta,...data}=inc;
@@ -599,6 +608,7 @@ document.addEventListener('click',e=>{
   else if(act==='edit-g')editGasto(S.gastos.find(x=>x.id===id));
   else if(act==='more'){diaryLimit+=40;render()}
   else if(act==='export')exportar();
+  else if(act==='undo-restore')undoRestore();
   else if(act==='new-card')editItem('card');
   else if(act==='new-svc')editItem('svc');
   else if(act==='edit-card')editItem('card',cardById(id));
