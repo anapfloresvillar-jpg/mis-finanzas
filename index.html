@@ -361,7 +361,7 @@ function events(){
     for(const d of occ(+c.corte,T,to,1))ev.push({d,kind:'corte',title:'Corte · '+c.nombre,sub:'Lo que compres desde mañana va al siguiente estado de cuenta',color:c.color});
     let first=true;
     const to2=addD(T,75);const dates=+c.diasPago>0?occ(+c.corte,addD(from,-(+c.diasPago)),addD(to2,-(+c.diasPago)),1).map(x=>addD(x,+c.diasPago)):occ(+c.pago,from,to2,1);
-    for(const d of dates){if(!fresh(c,d))continue;const key='c-'+c.id+'_'+ymd(d),paid=!!S.pagos[key];const lc=+c.diasPago>0?lastOcc(+c.corte,T):null;const showAmt=!paid&&+c.aPagar>0&&(lc?ymd(d)===ymd(addD(lc,+c.diasPago)):first);if(!paid)first=false;
+    for(const d of dates){if(!fresh(c,d))continue;const key='c-'+c.id+'_'+ymd(d),paid=!!S.pagos[key];const showAmt=!paid&&+c.aPagar>0&&first;if(!paid)first=false;
       const st=!showAmt&&!paid?stmtFor(c,d):null,est=st&&st.spent>0?st.spent:null;
       ev.push({d,kind:'pay',key,ty:'Tarjeta',title:'Pagar '+c.nombre,name:c.nombre,amt:showAmt?+c.aPagar:(paid&&+S.pagos[key].monto>0?+S.pagos[key].monto:est),min:showAmt&&+c.minimo?+c.minimo:0,sub:showAmt&&+c.minimo?'Mínimo '+money(c.minimo):(showAmt?'Pago para no generar intereses':est?'Según tus gastos registrados (corte del '+fD(st.corte,{day:'numeric',month:'short'})+')':'Captura el monto al pagar'),color:okCol(c.color),src:'manual'})}
   }
@@ -546,8 +546,9 @@ function payFlow(key){const e=events().find(x=>x.key===key);if(!e)return;
     onSubmit(){const o=readFields([{k:'monto',l:'¿Cuánto pagaste?',t:'money',req:1},{k:'desde',t:'sel'}]);
       if(key.startsWith('s-')){const s=S.servicios.find(x=>'s-'+x.id===key.split('_')[0]);if(s&&!s.plan&&+s.total>0)s.hechos=Math.min(+s.total,(+s.hechos||0)+1)}
       const btn=document.querySelector(`.pc[data-k="${CSS.escape(key)}"]`);if(btn){sparks(btn.querySelector('.paybtn'));btn.classList.add('gone')}
-      setTimeout(()=>{put('pagos',key,{monto:o.monto,desde:o.desde,nombre:e.title,fecha:ymd(e.d),at:nowISO()});toast('¡Pagado!')},btn&&!reduced()?320:0)}})}
-function unpay(key){const p=S.pagos[key];if(!p)return;if(key.startsWith('s-')){const s=S.servicios.find(x=>'s-'+x.id===key.split('_')[0]);if(s&&!s.plan&&+s.total>0)s.hechos=Math.max(0,(+s.hechos||0)-1)}del('pagos',key);toast('Pago desmarcado')}
+      let prev=null;if(key.startsWith('c-')){const c=cardById(key.slice(2).split('_')[0]);if(c&&+c.aPagar>0&&e.amt===+c.aPagar){prev={aPagar:c.aPagar,minimo:c.minimo||''};c.aPagar='';c.minimo=''}}
+      setTimeout(()=>{put('pagos',key,{monto:o.monto,desde:o.desde,nombre:e.title,fecha:ymd(e.d),at:nowISO(),...(prev?{prev}:{})});toast('¡Pagado!')},btn&&!reduced()?320:0)}})}
+function unpay(key){const p=S.pagos[key];if(!p)return;if(p.prev&&key.startsWith('c-')){const c=cardById(key.slice(2).split('_')[0]);if(c&&!(+c.aPagar>0)){c.aPagar=p.prev.aPagar;c.minimo=p.prev.minimo}}if(key.startsWith('s-')){const s=S.servicios.find(x=>'s-'+x.id===key.split('_')[0]);if(s&&!s.plan&&+s.total>0)s.hechos=Math.max(0,(+s.hechos||0)-1)}del('pagos',key);toast('Pago desmarcado')}
 
 /* ---------- gasto rápido ---------- */
 let qAdj=null;
