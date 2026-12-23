@@ -329,6 +329,13 @@ function occ(day,from,to,freq,inicio){const out=[];for(let k=-1;k<=5;k++){const 
 function nextOcc(day,freq,inicio,after){for(let k=0;k<=14;k++){const d=onDay(after.getFullYear(),after.getMonth()+k,day);if(d>=after&&inCycle(d,freq,inicio))return d}return null}
 function lastOcc(day,before){for(let k=0;k<=2;k++){const d=onDay(before.getFullYear(),before.getMonth()-k,day);if(d<=before)return d}return null}
 const payAfter=(c,corte)=>+c.diasPago>0?addD(corte,+c.diasPago):nextOcc(+c.pago,1,null,addD(corte,1));
+function stmtCorte(c,pay){if(+c.diasPago>0)return addD(pay,-(+c.diasPago));return lastOcc(+c.corte,addD(pay,-1))}
+function spentIn(c,a,b){const A=ymd(a),B=ymd(b);let s=0;
+  for(const g of S.gastos)if(g.metodo==='card:'+c.id&&g.fecha>A&&g.fecha<=B)s+=+g.monto||0;
+  for(const p of Object.values(S.pagos)){const f=(p.at||'').slice(0,10);if(p.desde==='card:'+c.id&&f>A&&f<=B)s+=+p.monto||0}
+  for(const sv of S.servicios)if(sv.metodo==='card:'+c.id)for(const d of occ(+sv.dia,addD(a,1),b,+sv.freq||1,sv.inicio))if(!sv.creado||ymd(d)>=sv.creado)s+=+sv.monto||0;
+  return Math.round(s*100)/100}
+function stmtFor(c,pay){const C=stmtCorte(c,pay);if(!C)return null;const P=lastOcc(+c.corte,addD(C,-1));return {corte:C,spent:P?spentIn(c,P,C):0}}
 function financing(c){const corte=nextOcc(+c.corte,1,null,T);if(!corte)return null;const pay=payAfter(c,corte);return pay?{pay,days:diff(T,pay)}:null}
 const cardById=id=>S.tarjetas.find(c=>c.id===id);
 const pkey=(s,r)=>'s-'+s.id+'_'+r.f;
@@ -353,9 +360,10 @@ function events(){
   for(const c of S.tarjetas){
     for(const d of occ(+c.corte,T,to,1))ev.push({d,kind:'corte',title:'Corte · '+c.nombre,sub:'Lo que compres desde mañana va al siguiente estado de cuenta',color:c.color});
     let first=true;
-    const dates=+c.diasPago>0?occ(+c.corte,addD(from,-(+c.diasPago)),addD(to,-(+c.diasPago)),1).map(x=>addD(x,+c.diasPago)):occ(+c.pago,from,to,1);
+    const to2=addD(T,75);const dates=+c.diasPago>0?occ(+c.corte,addD(from,-(+c.diasPago)),addD(to2,-(+c.diasPago)),1).map(x=>addD(x,+c.diasPago)):occ(+c.pago,from,to2,1);
     for(const d of dates){if(!fresh(c,d))continue;const key='c-'+c.id+'_'+ymd(d),paid=!!S.pagos[key];const lc=+c.diasPago>0?lastOcc(+c.corte,T):null;const showAmt=!paid&&+c.aPagar>0&&(lc?ymd(d)===ymd(addD(lc,+c.diasPago)):first);if(!paid)first=false;
-      ev.push({d,kind:'pay',key,ty:'Tarjeta',title:'Pagar '+c.nombre,name:c.nombre,amt:showAmt?+c.aPagar:(paid&&+S.pagos[key].monto>0?+S.pagos[key].monto:null),min:showAmt&&+c.minimo?+c.minimo:0,sub:showAmt&&+c.minimo?'Mínimo '+money(c.minimo):(showAmt?'Pago para no generar intereses':'Captura el monto al pagar'),color:okCol(c.color),src:'manual'})}
+      const st=!showAmt&&!paid?stmtFor(c,d):null,est=st&&st.spent>0?st.spent:null;
+      ev.push({d,kind:'pay',key,ty:'Tarjeta',title:'Pagar '+c.nombre,name:c.nombre,amt:showAmt?+c.aPagar:(paid&&+S.pagos[key].monto>0?+S.pagos[key].monto:est),min:showAmt&&+c.minimo?+c.minimo:0,sub:showAmt&&+c.minimo?'Mínimo '+money(c.minimo):(showAmt?'Pago para no generar intereses':est?'Según tus gastos registrados (corte del '+fD(st.corte,{day:'numeric',month:'short'})+')':'Captura el monto al pagar'),color:okCol(c.color),src:'manual'})}
   }
   for(const s of S.servicios){if(s.metodo&&s.metodo.startsWith('card:')){for(const d of occ(+s.dia,T,to,+s.freq||1,s.inicio))ev.push({d,kind:'auto',title:s.nombre,amt:+s.monto||0,sub:'Cargo automático a '+metTxt(s.metodo)+(usdTxt(s)?' · '+usdTxt(s):''),color:CATCOL[s.cat]||'#c49ab8'});continue}
     if(Array.isArray(s.plan)){for(const r of s.plan){const d=pd(r.f);if(d<from||d>to)continue;const key=pkey(s,r),paid=!!S.pagos[key];if(d<T&&paid)continue;
@@ -391,7 +399,8 @@ function render(){
     <div class="after">${cashPend?`Después de pagar lo pendiente del mes te quedan <b class="num">${money(left)}</b>`:pend.length?'Tienes pagos pendientes sin monto: captúralo al pagar':'No tienes pagos pendientes en los próximos 30 días'}</div>
     <div class="acts"><button class="w" type="button" data-act="ingreso">+ Ingreso</button><button type="button" data-act="saldo">Ajustar saldo</button></div>`;
     countUp($('#balN'),bal)}
-  $('#stats').innerHTML=`<div><b class="num" style="color:var(--pink)">${money(cashPend)}</b><span class="lab">Por pagar en 30 días</span></div><div><b class="num">${money(totG)}</b><span class="lab">Gastado en ${esc(fD(T,{month:'long'}))}${mesI?` · entró ${money(mesI)}`:''}</span></div>`;
+  const debT=S.tarjetas.reduce((a,c)=>{const lc=lastOcc(+c.corte,T);return a+(lc?spentIn(c,lc,addD(T,400)):0)},0)+ev.filter(e=>e.ty==='Tarjeta'&&e.kind==='pay'&&!S.pagos[e.key]).reduce((a,e)=>a+(+e.amt||0),0);
+  $('#stats').innerHTML=`<div><b class="num" style="color:var(--pink)">${money(cashPend)}</b><span class="lab">Por pagar en 30 días</span></div><div><b class="num">${money(totG)}</b><span class="lab">Gastado en ${esc(fD(T,{month:'long'}))}${mesI?` · entró ${money(mesI)}`:''}</span></div>${S.tarjetas.length?`<div style="grid-column:1/-1"><b class="num">${money(debT)}</b><span class="lab">Debes en tarjetas de crédito (estados pendientes + lo que llevas después del corte)</span></div>`:''}`;
 
   /* pendientes */
   $('#pendN').textContent=pend.length?`${pend.length} ${pend.length===1?'pendiente':'pendientes'}`:'';
@@ -422,7 +431,7 @@ function render(){
   $('#cards').innerHTML=S.tarjetas.map(c=>{const f=financing(c),col=okCol(c.color),sp=cardSpent(c);
     return `<button class="card ${isDark(col)?'dk':'lt'}" data-act="edit-card" data-id="${esc(c.id)}" style="background:${col}">
     <div><div class="bn">${esc(c.banco||'Tarjeta')}${c.ult4?' · •••• '+esc(c.ult4):''}</div><div class="cn">${esc(c.nombre)}</div></div>
-    <div class="ds"><span>Corte<b>día ${esc(c.corte)}</b></span><span>Pago<b>${+c.diasPago>0?esc(c.diasPago)+' días después':'día '+esc(c.pago)}</b></span><span>Desde el corte<b class="num">${money(sp.s)}</b></span></div>
+    <div class="ds"><span>Corte<b>día ${esc(c.corte)}</b></span><span>Pago<b>${+c.diasPago>0?esc(c.diasPago)+' días después':'día '+esc(c.pago)}</b></span><span>Llevas este periodo<b class="num">${money(sp.s)}</b></span></div>
     ${f?`<div class="fin">Si compras hoy, lo pagas el ${esc(fD(f.pay,{day:'numeric',month:'short'}))}: <b>${f.days} días</b> sin intereses</div>`:''}</button>`}).join('')||`<div class="empty" style="flex:1">Sin tarjetas todavía.</div>`;
   const sv=[...S.servicios].map(s=>({s,n:s.plan?(planNext(s)?pd(planNext(s).f):null):nextOcc(+s.dia,+s.freq||1,s.inicio,T)})).sort((a,b)=>(a.n||Infinity)-(b.n||Infinity));
   $('#svcs').innerHTML=sv.length?`<div class="svc">${sv.map(({s,n})=>{const col=CATCOL[s.cat]||'#c49ab8',tot=+s.total||0,hc=+s.hechos||0;
@@ -555,7 +564,8 @@ $('#qa').addEventListener('submit',async e=>{e.preventDefault();
   $('#g_err').textContent='';let adj=null;
   if(qAdj){adj=uid();try{await adjPut(adj,qAdj)}catch(err){adj=null;toast('No se pudo guardar el comprobante')}}
   put('gastos',uid(),{concepto,monto,...ex,fecha,cat:$('#g_cat').value,metodo:$('#g_met').value,adj,at:nowISO()});
-  $('#g_con').value='';$('#g_mon').value='';$('#g_fec').value=ymd(T);clearAtt();updConv();toast('Gasto agregado')});
+  $('#g_con').value='';$('#g_mon').value='';$('#g_fec').value=ymd(T);clearAtt();updConv();
+  const mc=$('#g_met').value;if(mc.startsWith('card:')){const c=cardById(mc.slice(5));const C=c&&nextOcc(+c.corte,1,null,pd(fecha));const P=C&&payAfter(c,C);toast(P?`Sumado a ${c.nombre}: lo pagas el ${fD(P,{day:'numeric',month:'short'})}`:'Gasto agregado')}else toast('Gasto agregado')});
 
 /* ---------- respaldo ---------- */
 function bkText(){try{$('#undoR').hidden=!localStorage.getItem(KEY+'.antes')}catch(e){}
