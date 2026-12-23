@@ -317,6 +317,7 @@ let S={tarjetas:[],servicios:[],pagos:{},gastos:[],ingresos:[],saldo:null,tc:'',
 
 /* ---------- guardado: datos en localStorage, comprobantes en IndexedDB ---------- */
 const KEY='misfinanzas.v1';
+function fixIds(){let ch=false;for(const c of ['tarjetas','servicios','gastos','ingresos'])for(const x of S[c])if(!x.id){x.id=uid();ch=true}for(const s of S.servicios){if('reemplaza' in s){delete s.reemplaza;ch=true}if('pagadosHasta' in s){delete s.pagadosHasta;ch=true}}if(ch)persist()}
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'{}');S={tarjetas:d.tarjetas||[],servicios:d.servicios||[],pagos:d.pagos||{},gastos:d.gastos||[],ingresos:d.ingresos||[],saldo:d.saldo||null,tc:d.tc||'',seeds:d.seeds||{}};BK=d.backup||null}catch(e){toast('No pude leer tus datos')}}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify({...S,backup:BK}));return true}catch(e){toast('No se pudo guardar en el teléfono');return false}}
 function put(col,id,o){if(col==='pagos')S.pagos[id]=o;else{const a=S[col],k=a.findIndex(x=>x.id===id),v={...o,id};if(k>=0)a[k]=v;else a.push(v)}persist();render()}
@@ -402,8 +403,10 @@ let lastBal=0,diaryLimit=40;
 function countUp(el,to){const from=lastBal;lastBal=to;if(reduced()||from===to){el.textContent=money(to);return}const t0=performance.now();const st=t=>{const k=Math.min(1,(t-t0)/700),e=1-Math.pow(1-k,3);el.textContent=money(from+(to-from)*e);if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)}
 const dueTxt=d=>{const n=diff(T,d);return n<0?`Venció hace ${-n} ${-n===1?'día':'días'}`:n===0?'Vence hoy':n===1?'Vence mañana':`Vence en ${n} días · ${fD(d,{day:'numeric',month:'short'})}`};
 
+function oops(err){console.error(err);try{toast('Algo falló al mostrar una parte: '+(err&&err.message||err))}catch(e){}}
 function render(){
-  const ev=events(),pend=ev.filter(e=>e.kind==='pay'&&!done(e.key)&&e.d<=addD(T,30));
+  let ev=[],pend=[];try{
+  ev=events();pend=ev.filter(e=>e.kind==='pay'&&!done(e.key)&&e.d<=addD(T,30));
   const cashPend=pend.filter(e=>isCash(e.src)).reduce((a,e)=>a+(+e.amt||0),0);
   const bal=balance(),mk=ymd(T).slice(0,7);
   const mesG=S.gastos.filter(g=>(g.fecha||'').startsWith(mk)),totG=mesG.reduce((a,g)=>a+(+g.monto||0),0);
@@ -418,6 +421,7 @@ function render(){
   const cntd=[];const debT=S.tarjetas.reduce((a,c)=>{const lc=lastOcc(+c.corte,T);return a+(lc?spentIn(c,lc,addD(T,400)):0)+(+c.arrastre||0)},0)-0+ev.filter(e=>{if(e.ty!=='Tarjeta'||e.kind!=='pay'||done(e.key))return false;const c=cardById(e.cid),lc=c&&lastOcc(+c.corte,T);return lc&&e.corte&&e.corte<=lc}).reduce((a,e)=>a+(+e.amt||0)-(+e.arr||0),0);
   $('#stats').innerHTML=`<div><b class="num" style="color:var(--pink)">${money(cashPend)}</b><span class="lab">Por pagar en 30 días</span></div><div><b class="num">${money(totG)}</b><span class="lab">Gastado en ${esc(fD(T,{month:'long'}))}${mesI?` · entró ${money(mesI)}`:''}</span></div>${S.tarjetas.length?`<div style="grid-column:1/-1"><b class="num">${money(debT)}</b><span class="lab">Debes en tarjetas de crédito (estados pendientes + lo que llevas después del corte)</span></div>`:''}`;
 
+  }catch(err){oops(err)}try{
   /* pendientes */
   $('#pendN').textContent=pend.length?`${pend.length} ${pend.length===1?'pendiente':'pendientes'}`:'';
   $('#deck').innerHTML=pend.length?pend.map((e,i)=>{const late=e.d<T;
@@ -434,6 +438,7 @@ function render(){
 
   renderDiary(mesG,totG);
 
+  }catch(err){oops(err)}try{
   /* calendario */
   const byDay={};for(const e of ev)(byDay[ymd(e.d)]??=[]).push(e);
   $('#strip').innerHTML=Array.from({length:31},(_,i)=>{const d=addD(T,i),es=byDay[ymd(d)]||[];const c=es.some(e=>e.kind==='corte'),p=es.some(e=>e.kind==='pay'&&!done(e.key)),ok=!p&&es.some(e=>e.kind==='pay');
@@ -443,6 +448,7 @@ function render(){
   $('#list').innerHTML=groups.length?groups.map(([k,es])=>{const L=k==='late',d=es[0].d;
     return `<div class="grp"><div class="gd">${L?'<div class="n" style="font-size:15px">Vencidos</div>':`<div class="n">${d.getDate()}</div><div class="t">${esc(fD(d,{weekday:'short',month:'short'}))}</div>`}</div><div>${es.map(item).join('')}</div></div>`}).join(''):`<div class="empty">Agrega tarjetas o créditos para ver tu calendario.</div>`;
 
+  }catch(err){oops(err)}try{
   /* tarjetas */
   $('#cards').innerHTML=S.tarjetas.map(c=>{const f=financing(c),col=okCol(c.color),sp=cardSpent(c);
     return `<button class="card ${isDark(col)?'dk':'lt'}" data-act="edit-card" data-id="${esc(c.id)}" style="background:${col}">
@@ -451,19 +457,20 @@ function render(){
     ${f?`<div class="fin">Si compras hoy, lo pagas el ${esc(fD(f.pay,{day:'numeric',month:'short'}))}: <b>${f.days} días</b> sin intereses</div>`:''}</button>`}).join('')||`<div class="empty" style="flex:1">Sin tarjetas todavía.</div>`;
   const sv=[...S.servicios].map(s=>({s,n:s.plan?(planNext(s)?pd(planNext(s).f):null):nextOcc(+s.dia,+s.freq||1,s.inicio,T)})).sort((a,b)=>(a.n||Infinity)-(b.n||Infinity));
   $('#svcs').innerHTML=sv.length?`<div class="svc">${sv.map(({s,n})=>{const col=CATCOL[s.cat]||'#c49ab8',tot=+s.total||0,hc=+s.hechos||0;
-    if(s.plan){const done=planDone(s),nx=planNext(s),L=s.plan.length,rest=s.plan.filter(r=>!done(pkey(s,r))).reduce((a,r)=>a+r.t,0),deuda=nx?nx.s:0;
+    if(s.plan){const nDone=planDone(s),nx=planNext(s),L=s.plan.length,rest=s.plan.filter(r=>!done(pkey(s,r))).reduce((a,r)=>a+r.t,0),deuda=nx?nx.s:0;
       const jump=nx&&s.plan.find(r=>r.n>nx.n&&r.t>nx.t*1.1);
       return `<button class="sv" data-act="edit-svc" data-id="${esc(s.id)}"><span class="ic" style="background:${col}">${esc((s.nombre||'?').trim().charAt(0).toUpperCase())}</span>
       <span><b>${esc(s.nombre)}</b><small>${nx?`Próximo: pago ${nx.n} de ${L}, ${esc(fD(pd(nx.f),{day:'numeric',month:'short',year:'numeric'}))}`:'¡Liquidado!'}</small>
-      <small>${done} de ${L} pagos · debes de capital ${money(deuda)} · te faltan ${money(rest)} en total</small>
+      <small>${nDone} de ${L} pagos · debes de capital ${money(deuda)} · te faltan ${money(rest)} en total</small>
       ${jump?`<small style="color:var(--pink)">Desde ${esc(fD(pd(jump.f),{month:'short',year:'numeric'}))} sube a ${money(jump.t)}${jump.sd>0&&!(nx.sd>0)?' (entra el seguro de daños)':''}</small>`:''}
-      <span class="prog"><i style="width:${(done/L*100).toFixed(1)}%"></i></span></span>
+      <span class="prog"><i style="width:${(nDone/L*100).toFixed(1)}%"></i></span></span>
       <span class="num" style="font-weight:800">${nx?money(nx.t):'✓'}</span></button>`}
     return `<button class="sv" data-act="edit-svc" data-id="${esc(s.id)}"><span class="ic" style="background:${col}">${esc((s.nombre||'?').trim().charAt(0).toUpperCase())}</span>
     <span><b>${esc(s.nombre)}</b><small>${esc(FREQ[s.freq]||'Mensual')}, día ${esc(s.dia)} · ${esc(metTxt(s.metodo))}</small><small>Próximo: ${n?esc(fD(n,{weekday:'short',day:'numeric',month:'short'})):'—'}</small>${usdTxt(s)?`<small>${esc(usdTxt(s))} (aprox.)</small>`:''}
     ${tot>0?`<small>${hc} de ${tot} pagos · faltan ${money(Math.max(0,tot-hc)*(+s.monto||0))}</small><span class="prog"><i style="width:${Math.min(100,hc/tot*100).toFixed(1)}%"></i></span>`:''}</span>
     <span class="num" style="font-weight:800">${money(s.monto)}</span></button>`}).join('')}</div>`:`<div class="empty">Agrega aquí el crédito del carro, la renta, el internet…</div>`;
   bkText();fillMet();
+  }catch(err){oops(err)}
 }
 function nameOfKey(k){const [p,rest]=k.split('-');const id=rest.split('_')[0];const it=p==='c'?cardById(id):S.servicios.find(s=>s.id===id);return it?(p==='c'?'Tarjeta '+it.nombre:it.nombre):'Pago'}
 function item(e){
@@ -682,7 +689,7 @@ const goHash=()=>{const k=(location.hash||'#inicio').slice(1),r=ROUTES[k]||['ini
 window.addEventListener('hashchange',goHash);
 document.querySelectorAll('.nav a,.seg a').forEach(x=>x.addEventListener('click',()=>{if(x.getAttribute('href')===location.hash)goHash()}));
 
-load();render();updMs();goHash();
+load();fixIds();render();updMs();goHash();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if('serviceWorker' in navigator){let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!rl&&navigator.serviceWorker.controller){rl=true;location.reload()}});
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}))}
