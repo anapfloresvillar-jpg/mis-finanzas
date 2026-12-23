@@ -61,7 +61,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .stats>div{background:var(--card);border-radius:20px;padding:14px;box-shadow:var(--sh)}
 .stats b{display:block;font-size:clamp(17px,5vw,22px);font-weight:800;line-height:1.15}
 </style>
-<section class="band" id="inicio"><div class="wrap">
+<section class="band" id="inicio" data-v="inicio"><div class="wrap">
   <div class="top"><div><div class="hello" id="hoy"></div><h1>Mis finanzas</h1></div><div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h4"/></svg></div></div>
   <div class="hero" id="hero"><div class="k">Tengo ahorita</div><div class="bal num">—</div></div>
   <div class="stats" id="stats"></div>
@@ -97,7 +97,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .pr small{display:block;color:var(--mut);font-size:13px}
 .undo{background:none;border:0;color:var(--pink);font-weight:700;font-size:14px;height:44px;padding:0 4px}
 </style>
-<section class="band" id="pendientes" style="padding-top:6px"><div class="wrap">
+<section class="band" id="pendientes" data-v="inicio" style="padding-top:6px"><div class="wrap">
   <div class="hd"><h2>Por pagar</h2><span class="lab" id="pendN"></span></div>
   <div class="deck" id="deck"></div>
   <div class="dots" id="dots"></div>
@@ -136,7 +136,7 @@ select.in,.f select{background-image:linear-gradient(45deg,transparent 50%,var(-
 .clip{display:inline-block;width:13px;height:13px;vertical-align:-2px;margin-left:4px}
 .more{width:100%;margin-top:10px;background:none;border:1.5px solid var(--line);border-radius:999px;height:44px;font-weight:700;color:var(--mut)}
 </style>
-<section class="band" id="diario"><div class="wrap panel">
+<section class="band" id="diario" data-v="diario"><div class="wrap panel">
   <div class="hd"><h2 id="gasto">Registrar gasto</h2></div>
   <form class="qa" id="qa" novalidate>
     <input class="in full" id="g_con" placeholder="¿En qué gastaste? (súper, gasolina…)" autocomplete="off" aria-label="Concepto">
@@ -190,7 +190,7 @@ select.in,.f select{background-image:linear-gradient(45deg,transparent 50%,var(-
 .amt{font-weight:800;text-align:right}
 .sw{display:inline-block;width:10px;height:10px;border-radius:4px;margin-right:6px;vertical-align:1px}
 </style>
-<section class="band" id="agenda"><div class="wrap panel">
+<section class="band" id="agenda" data-v="agenda"><div class="wrap panel">
   <div class="hd"><h2>Calendario de pagos</h2></div>
   <div class="strip" id="strip" aria-label="Próximos 31 días"></div>
   <div class="legend"><span><i class="dot c"></i>Corte</span><span><i class="dot p"></i>Pago pendiente</span><span><i class="dot ok"></i>Pagado</span></div>
@@ -220,17 +220,20 @@ select.in,.f select{background-image:linear-gradient(45deg,transparent 50%,var(-
 .prog i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--lil));border-radius:4px}
 .ghost{background:none;border:1.5px solid var(--line);border-radius:999px;height:46px;padding:0 16px;font-weight:600;display:inline-flex;align-items:center;cursor:pointer}
 </style>
-<section class="band" id="ajustes"><div class="wrap">
+<section class="band" data-v="cuentas" style="padding-bottom:4px"><div class="wrap"><div class="seg" role="tablist"><a href="#tarjetas" data-sub="tarjetas" role="tab">Tarjetas</a><a href="#creditos" data-sub="creditos" role="tab">Créditos y servicios</a></div></div></section>
+<section class="band" id="ajustes" data-v="cuentas" data-sub="tarjetas"><div class="wrap">
   <div class="hd"><h2>Mis tarjetas</h2><button class="add" data-act="new-card">+ Tarjeta</button></div>
   <div class="cards" id="cards"></div>
+  <p class="lab" style="margin-top:-4px">Toca una tarjeta para editarla o capturar su estado de cuenta.</p>
   <p class="tip">La <b style="color:var(--lil)">fecha de corte</b> es cuando el banco cierra tu estado de cuenta; la <b style="color:var(--pink)">fecha límite de pago</b> es el último día para pagar sin intereses. Comprar justo después del corte te da más días para pagar.</p>
 </div></section>
-<section class="band"><div class="wrap panel">
+<section class="band" id="creditos" data-v="cuentas" data-sub="creditos"><div class="wrap panel">
   <div class="hd"><h2>Créditos y servicios</h2><button class="add" data-act="new-svc">+ Agregar</button></div>
+  <p class="lab" style="margin:-6px 0 12px">Toca uno para editarlo, cambiarle el nombre o borrarlo.</p>
   <div id="svcs"></div>
   <p class="tip" style="font-size:14px">Por seguridad, nunca guardes números completos de tarjeta, CVV ni contraseñas.</p>
 </div></section>
-<section class="band" id="respaldo"><div class="wrap panel">
+<section class="band" id="respaldo" data-v="inicio"><div class="wrap panel">
   <div class="hd"><h2>Respaldo</h2></div>
   <p class="tip" style="margin-top:0">Todo se guarda solo en este teléfono y funciona sin internet. Exporta un respaldo de vez en cuando y guárdalo en iCloud Drive: incluye tus comprobantes.</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="add" data-act="export">Exportar respaldo</button><label class="ghost">Restaurar o importar<input type="file" id="imp" accept="application/json,.json" hidden></label></div>
@@ -242,6 +245,10 @@ select.in,.f select{background-image:linear-gradient(45deg,transparent 50%,var(-
 .nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:20;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;background:color-mix(in srgb,var(--card) 84%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:26px;height:64px;box-shadow:0 12px 30px -10px rgba(59,18,48,.35);max-width:520px;margin:0 auto}
 .nav a{display:grid;place-items:center;gap:1px;color:var(--mut);text-decoration:none;font-size:11px;font-weight:700;height:64px}
 .nav a svg{width:22px;height:22px}
+.nav a.on{color:var(--pink)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:999px;padding:4px;box-shadow:var(--sh)}
+.seg a{display:grid;place-items:center;height:42px;border-radius:999px;color:var(--mut);font-weight:700;text-decoration:none;font-size:15px}
+.seg a.on{background:var(--ink);color:var(--bg)}
 .nav .fab{width:58px;height:58px;margin:-26px auto 0;border-radius:50%;background:linear-gradient(135deg,var(--pink),var(--lil));color:#fff;box-shadow:0 10px 22px -6px var(--pink)}
 .nav .fab svg{width:28px;height:28px}
 #ov{position:fixed;inset:0;background:rgba(59,18,48,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:grid;align-items:end;justify-items:center;z-index:30}
@@ -267,14 +274,14 @@ select.in,.f select{background-image:linear-gradient(45deg,transparent 50%,var(-
 #toast[hidden]{display:none}
 .spark{position:fixed;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:50;animation:spark .7s ease-out forwards}
 @keyframes spark{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
-html{scroll-behavior:smooth;scroll-padding-top:16px}
+html{scroll-padding-top:16px}
 </style>
 <nav class="nav" aria-label="Secciones">
-<a href="#inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</a>
-<a href="#diario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h6"/></svg>Diario</a>
+<a href="#inicio" data-nav="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</a>
+<a href="#diario" data-nav="diario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h6"/></svg>Diario</a>
 <a href="#gasto" class="fab" aria-label="Registrar gasto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></a>
-<a href="#agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendario</a>
-<a href="#ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/></svg>Tarjetas</a>
+<a href="#agenda" data-nav="agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendario</a>
+<a href="#tarjetas" data-nav="cuentas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/></svg>Créditos</a>
 </nav>
 <div id="ov" hidden><form id="fm" novalidate><h3 id="fmT"></h3><p id="fmS"></p><div id="fmB"></div><div class="err" id="fmE"></div>
 <div class="fa"><button type="button" id="del" class="ghost">Eliminar</button><span></span><button type="button" id="cancel" class="ghost">Cancelar</button><button class="pri" type="submit" id="fmOk">Guardar</button></div></form></div>
@@ -418,7 +425,7 @@ function render(){
       <div class="ty"><span>${esc(e.ty)}</span><span>${e.total?`${e.n} de ${e.total}`:''}</span></div>
       <div><div class="nm">${esc(e.name)}</div>${e.total?`<div class="bar"><i style="width:${Math.min(100,(e.n-1)/e.total*100).toFixed(1)}%"></i></div>`:''}</div>
       <div><div class="am num ${e.amt==null?'q':''}">${e.amt!=null?money(e.amt):'Monto por capturar'}</div><div class="due ${late?'late':''}">${esc(dueTxt(e.d))}</div>${e.usd?`<div class="due">${esc(e.usd)} · aprox.</div>`:''}${e.obj?`<div class="due">Abonaste ${money(e.abonado)} de ${money(e.obj)}</div>`:e.arr?`<div class="due">Incluye ${money(e.arr)} del estado anterior</div>`:''}</div>
-      <button class="paybtn" type="button" data-act="pay" data-key="${esc(e.key)}">Ya lo pagué ✓</button></div>`}).join(''):`<div class="empty" style="flex:1">Nada pendiente en los próximos 30 días. ${S.tarjetas.length||S.servicios.length?'':'Agrega tus tarjetas y créditos en la sección Tarjetas.'}</div>`;
+      <button class="paybtn" type="button" data-act="pay" data-key="${esc(e.key)}">Ya lo pagué ✓</button></div>`}).join(''):`<div class="empty" style="flex:1">Nada pendiente en los próximos 30 días. ${S.tarjetas.length||S.servicios.length?'':'Agrega tus tarjetas y créditos en la sección Créditos.'}</div>`;
   $('#dots').innerHTML=pend.length>1?pend.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join(''):'';
   const paidNow=Object.entries(S.pagos).filter(([k,p])=>(p.at||'').slice(0,7)===mk).sort((a,b)=>(b[1].at||'').localeCompare(a[1].at||''));
   $('#paidBox').hidden=!paidNow.length;
@@ -665,8 +672,15 @@ function updMs(){const isC=$('#g_met').value.startsWith('card:');const box=$('#g
   if(isC&&ms>1&&m>0){if(con){const mm=+$('#g_mens').value;t.textContent=mm>0?`${ms} pagos de ${money(mm)} = ${money(mm*ms)} en total (${money(mm*ms-m)} de intereses)`:'Escribe la mensualidad para ver el total con intereses'}else t.textContent=`${ms} pagos de ${money(m/ms)} sin intereses`;t.hidden=false}else t.hidden=true}
 ['#g_met','#g_ms','#g_int','#g_mens','#g_mon','#g_tc','#g_cur'].forEach(s=>{$(s).addEventListener('input',updMs);$(s).addEventListener('change',updMs)});$('#g_cur').addEventListener('change',updConv);
 const hello=fD(T,{weekday:'long',day:'numeric',month:'long'});$('#hoy').textContent=hello.charAt(0).toUpperCase()+hello.slice(1);
-const goHash=()=>{if(location.hash==='#gasto')setTimeout(()=>$('#g_con').focus({preventScroll:true}),350)};
+let curSub='tarjetas';
+const ROUTES={inicio:['inicio'],pendientes:['inicio'],respaldo:['inicio'],diario:['diario'],gasto:['diario'],agenda:['agenda'],tarjetas:['cuentas','tarjetas'],ajustes:['cuentas','tarjetas'],creditos:['cuentas','creditos'],cuentas:['cuentas']};
+function show(v,sub){if(sub)curSub=sub;document.querySelectorAll('section[data-v]').forEach(s=>{s.hidden=s.dataset.v!==v||(s.dataset.sub&&s.dataset.sub!==curSub)});
+  document.querySelectorAll('[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===v));document.querySelectorAll('.seg a').forEach(a=>a.classList.toggle('on',a.dataset.sub===curSub))}
+const goHash=()=>{const k=(location.hash||'#inicio').slice(1),r=ROUTES[k]||['inicio'];show(r[0],r[1]);
+  if(k==='respaldo'){setTimeout(()=>$('#respaldo').scrollIntoView(),50)}else window.scrollTo(0,0);
+  if(k==='gasto')setTimeout(()=>$('#g_con').focus({preventScroll:true}),300)};
 window.addEventListener('hashchange',goHash);
+document.querySelectorAll('.nav a,.seg a').forEach(x=>x.addEventListener('click',()=>{if(x.getAttribute('href')===location.hash)goHash()}));
 
 load();render();updMs();goHash();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
